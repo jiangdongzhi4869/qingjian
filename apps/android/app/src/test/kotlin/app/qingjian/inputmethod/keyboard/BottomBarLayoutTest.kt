@@ -10,53 +10,49 @@ class BottomBarLayoutTest {
         cornerKeys: Boolean = true,
         floating: Boolean = false,
         overlap: Int = 0,
-        systemBar: Int = 0,
-        threeButton: Boolean = false,
     ) = resolveBottomBarLayout(
         fullscreenAdapt = adapt,
         hasCornerKeys = cornerKeys,
         floating = floating,
         overlapInsetPx = overlap,
-        systemNavBarHeightPx = systemBar,
-        threeButtonNav = threeButton,
         density = 3f,
     )
 
     private fun chin(inset: Int) = BottomBarMetrics(showChin = true, chinInsetPx = inset, rootBottomPaddingPx = 0)
 
-    private fun padding(px: Int) = BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = px)
+    /** 不接底栏时总底部留白 = 导航栏重叠 + 18dp 空白（density 3 → 54px）。 */
+    private fun padding(px: Int) = BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = px + 54)
 
     @Test
     fun gestureNavigationKeepsTheBarOnlyWithCornerKeys() {
-        assertEquals(chin(54), resolve(overlap = 54, systemBar = 54))
+        assertEquals(chin(54), resolve(overlap = 54))
         // 两个角都不放时不再为手势导航留空白条，只让出导航栏盖住的那截
-        assertEquals(padding(54), resolve(cornerKeys = false, overlap = 54, systemBar = 54))
+        assertEquals(padding(54), resolve(cornerKeys = false, overlap = 54))
     }
 
     @Test
     fun cornerKeysStayAboveAButtonBar() {
         // 三键导航，窗口铺到屏幕底边
-        assertEquals(chin(144), resolve(overlap = 144, systemBar = 144, threeButton = true))
+        assertEquals(chin(144), resolve(overlap = 144))
         // 三键导航，系统已经让过（#771）
-        assertEquals(chin(0), resolve(systemBar = 144, threeButton = true))
+        assertEquals(chin(0), resolve())
     }
 
     @Test
     fun emptyBarIsNotStackedOnAButtonBar() {
-        assertEquals(padding(144), resolve(cornerKeys = false, overlap = 144, systemBar = 144))
-        assertEquals(padding(0), resolve(cornerKeys = false, systemBar = 144))
-        assertEquals(padding(0), resolve(cornerKeys = false, threeButton = true))
+        assertEquals(padding(144), resolve(cornerKeys = false, overlap = 144))
+        assertEquals(padding(0), resolve(cornerKeys = false))
     }
 
     @Test
     fun adaptOffOnlyClearsTheOverlap() {
-        assertEquals(padding(54), resolve(adapt = false, overlap = 54, systemBar = 54))
-        assertEquals(padding(0), resolve(adapt = false, systemBar = 144, threeButton = true))
+        assertEquals(padding(54), resolve(adapt = false, overlap = 54))
+        assertEquals(padding(0), resolve(adapt = false))
     }
 
     @Test
     fun floatingGameKeyboardNeedsNothing() {
-        assertEquals(padding(0), resolve(floating = true, overlap = 144, systemBar = 144))
+        assertEquals(BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = 0), resolve(floating = true, overlap = 144))
     }
 
     @Test

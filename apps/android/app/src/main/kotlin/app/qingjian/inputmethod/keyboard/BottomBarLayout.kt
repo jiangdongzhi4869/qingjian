@@ -3,7 +3,6 @@ package app.qingjian.inputmethod.keyboard
 import android.content.Context
 import android.graphics.Point
 import android.os.Build
-import android.provider.Settings as AndroidSettings
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
@@ -27,26 +26,25 @@ internal data class BottomBarMetrics(
 )
 
 /**
- * 系统底栏高过这个值（dp）就当它是按钮栏：手势条一般 14–24dp，三键导航与厂商给输入法加的底栏一般 44–56dp。
- * 按钮栏已经把键盘垫高，空的底栏不再接上去。
+ * 底栏两角都不放时不接底栏，在键盘下面留出的空白高度（dp）。
+ * 键盘本体 100% 时是 62 + 4×54 + 8 = 286dp，加这段空白约 304dp，与常见的系统键盘（实测深色键盘约 304dp）一致；
+ * 只是底部留白，不拉伸按键行。
  */
-internal const val TALL_NAV_BAR_DP = 36f
+internal const val BOTTOM_BLANK_DP = 18f
 
 /**
  * 决定键盘底部怎么摆，游戏键盘什么都不要。
  *
  * 全面屏适配开着且角上放了键：接 40dp 底栏（放在导航栏上面）。
- * 两个角都空着（默认）：不接底栏，只把系统导航栏仍盖住的那截让出来；不再为手势导航留空白条（#889）。
+ * 两个角都空着（默认）：不接底栏，而是留出 [BOTTOM_BLANK_DP] 的同色空白，让总高保持约 304dp；
+ * 系统导航栏仍盖住的那截 [overlapInsetPx] 照常让出来。
  * 让给导航栏的只有 [overlapInsetPx]，系统已经让过的不再让（#771）。
  */
-@Suppress("UNUSED_PARAMETER")
 internal fun resolveBottomBarLayout(
     fullscreenAdapt: Boolean,
     hasCornerKeys: Boolean,
     floating: Boolean,
     overlapInsetPx: Int,
-    systemNavBarHeightPx: Int,
-    threeButtonNav: Boolean,
     density: Float,
 ): BottomBarMetrics {
     if (floating) {
@@ -56,7 +54,8 @@ internal fun resolveBottomBarLayout(
     if (fullscreenAdapt && hasCornerKeys) {
         return BottomBarMetrics(showChin = true, chinInsetPx = overlap, rootBottomPaddingPx = 0)
     }
-    return BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = overlap)
+    val blank = (BOTTOM_BLANK_DP * density).roundToInt()
+    return BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = overlap + blank)
 }
 
 /**
@@ -95,14 +94,6 @@ internal fun displayMetricsAndNavBarPx(context: Context): Pair<Int, Int> {
     return displayHeight to nav
 }
 
-/** 当前系统是否启用三键或双键虚拟导航（Android 10+ AOSP `navigation_mode`：0 三键、1 双键、2 手势）。 */
-internal fun isThreeButtonNavigation(context: Context): Boolean {
-    val mode = runCatching {
-        AndroidSettings.Secure.getInt(context.contentResolver, "navigation_mode", -1)
-    }.getOrDefault(-1)
-    return mode == 0 || mode == 1
-}
-
 /** 给键盘的根视图接上底栏，导航方式或系统底栏高度变了就重新摆，不重建键盘。 */
 internal fun attachBottomBarInsets(
     root: LinearLayout,
@@ -121,8 +112,6 @@ internal fun attachBottomBarInsets(
     val rootLoc = IntArray(2)
     var applied: BottomBarMetrics? = null
     var unchecked = true
-    val maxReasonableSystemBarPx = (96f * density).roundToInt()
-
     /** 重算并摆好，返回有没有变。 */
     fun refresh(): Boolean {
         val windowNavBottom = root.rootWindowInsets?.let(::extractWindowNavBarInset) ?: 0
@@ -136,17 +125,11 @@ internal fun attachBottomBarInsets(
             navHeightPx
         }
         val overlapInsetPx = computeActualOverlapInset(navHeightPx, gapBelowRootOnDisplay)
-        val effectiveSystemBarPx = maxOf(
-            navHeightPx,
-            if (gapBelowRootOnDisplay <= maxReasonableSystemBarPx) gapBelowRootOnDisplay else 0,
-        )
         val metrics = resolveBottomBarLayout(
             fullscreenAdapt = fullscreenAdapt,
             hasCornerKeys = left != BottomAction.NONE || right != BottomAction.NONE,
             floating = false,
             overlapInsetPx = overlapInsetPx,
-            systemNavBarHeightPx = effectiveSystemBarPx,
-            threeButtonNav = isThreeButtonNavigation(context),
             density = density,
         )
         if (metrics == applied) return false
