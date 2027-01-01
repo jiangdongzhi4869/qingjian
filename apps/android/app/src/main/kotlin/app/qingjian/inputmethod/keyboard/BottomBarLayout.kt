@@ -35,9 +35,11 @@ internal const val TALL_NAV_BAR_DP = 36f
 /**
  * 决定键盘底部怎么摆，游戏键盘什么都不要。
  *
- * 全面屏适配开着时：角上放了键就接底栏，不管哪种导航；两个角都空着时只在手势导航下接，留出握持的空白（#943），
- * 不要这段空白就关掉全面屏适配（#889）。让给导航栏的只有 [overlapInsetPx]，系统已经让过的不再让（#771）。
+ * 全面屏适配开着且角上放了键：接 40dp 底栏（放在导航栏上面）。
+ * 两个角都空着（默认）：不接底栏，只把系统导航栏仍盖住的那截让出来；不再为手势导航留空白条（#889）。
+ * 让给导航栏的只有 [overlapInsetPx]，系统已经让过的不再让（#771）。
  */
+@Suppress("UNUSED_PARAMETER")
 internal fun resolveBottomBarLayout(
     fullscreenAdapt: Boolean,
     hasCornerKeys: Boolean,
@@ -51,9 +53,7 @@ internal fun resolveBottomBarLayout(
         return BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = 0)
     }
     val overlap = overlapInsetPx.coerceAtLeast(0)
-    val tallThresholdPx = (TALL_NAV_BAR_DP * density).roundToInt()
-    val hasTallSystemBar = threeButtonNav || maxOf(overlap, systemNavBarHeightPx.coerceAtLeast(0)) >= tallThresholdPx
-    if (fullscreenAdapt && (hasCornerKeys || !hasTallSystemBar)) {
+    if (fullscreenAdapt && hasCornerKeys) {
         return BottomBarMetrics(showChin = true, chinInsetPx = overlap, rootBottomPaddingPx = 0)
     }
     return BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = overlap)

@@ -683,8 +683,6 @@ class QingjianInputMethodService :
     private fun onHideKeyboard() = requestHideSelf(0)
 
     internal fun onBottomAction(action: BottomAction) = when (action) {
-        BottomAction.SWITCH_INPUT_METHOD -> switchInputMethod()
-        BottomAction.VOICE -> voiceInput()
         BottomAction.CLIPBOARD -> clipboard()
         BottomAction.HIDE_KEYBOARD -> onHideKeyboard()
         BottomAction.NONE -> Unit

@@ -27,10 +27,10 @@ class BottomBarLayoutTest {
     private fun padding(px: Int) = BottomBarMetrics(showChin = false, chinInsetPx = 0, rootBottomPaddingPx = px)
 
     @Test
-    fun gestureNavigationKeepsTheBarWithOrWithoutCornerKeys() {
+    fun gestureNavigationKeepsTheBarOnlyWithCornerKeys() {
         assertEquals(chin(54), resolve(overlap = 54, systemBar = 54))
-        // #943：两个角都不放时仍留出这一截
-        assertEquals(chin(54), resolve(cornerKeys = false, overlap = 54, systemBar = 54))
+        // 两个角都不放时不再为手势导航留空白条，只让出导航栏盖住的那截
+        assertEquals(padding(54), resolve(cornerKeys = false, overlap = 54, systemBar = 54))
     }
 
     @Test

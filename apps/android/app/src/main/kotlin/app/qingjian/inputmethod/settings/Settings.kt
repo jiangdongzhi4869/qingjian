@@ -231,6 +231,8 @@ data class Settings(
 
         const val HEIGHT_MIN = 70
         const val HEIGHT_MAX = 150
+        /** 没调过时的高度；比原来的 100% 高 8%，去掉全面屏底栏后总高与常见的系统键盘（约 304dp）相当。 */
+        const val HEIGHT_DEFAULT = 108
 
         fun preferences(context: Context): SharedPreferences =
             context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -247,10 +249,10 @@ data class Settings(
                 layout = Layout.entries.firstOrNull { it.name == prefs.getString(KEY_LAYOUT, null) }
                     ?.takeUnless { it == Layout.STROKE && !rustKeyboard }
                     ?: Layout.QWERTY,
-                heightPercent = prefs.getInt(KEY_HEIGHT, 100).coerceIn(HEIGHT_MIN, HEIGHT_MAX),
+                heightPercent = prefs.getInt(KEY_HEIGHT, HEIGHT_DEFAULT).coerceIn(HEIGHT_MIN, HEIGHT_MAX),
                 fullscreenAdapt = prefs.getBoolean(KEY_FULLSCREEN, true),
-                bottomLeft = BottomAction.of(prefs.getString(KEY_BOTTOM_LEFT, null), BottomAction.SWITCH_INPUT_METHOD),
-                bottomRight = BottomAction.of(prefs.getString(KEY_BOTTOM_RIGHT, null), BottomAction.VOICE),
+                bottomLeft = BottomAction.of(prefs.getString(KEY_BOTTOM_LEFT, null), BottomAction.NONE),
+                bottomRight = BottomAction.of(prefs.getString(KEY_BOTTOM_RIGHT, null), BottomAction.NONE),
                 haptic = prefs.getBoolean(KEY_HAPTIC, true),
                 hapticStrength = HapticStrength.of(prefs.getString(KEY_HAPTIC_STRENGTH, null)),
                 keyPopup = prefs.getBoolean(KEY_POPUP, true),

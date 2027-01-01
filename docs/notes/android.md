@@ -34,7 +34,7 @@
 - 五笔走 Core 的形码管线，码表是随包的 `wubi86.qj`（词库仓库发的，dicts-fetch 取到 `data/generated/schemes/`，打包时放进数据目录顶层，第一次切到五笔时读）；「五笔拼音混输」开着时拼音也能打。
 - 日语罗马音（测试版）走 Core 的 `RomajiComposer`，不经拼音引擎；候选是小词表汉字、平假名、片假名、原样罗马音，回车上屏平假名。
 - 中英键按一下在一对语言间切（缺省 中 ↔ 英），长按竖排弹出全部语言。「换语言时保留中文」开着时另一边总是中文；当前语言与另一边存在设置里。
-- 全面屏适配开着时键盘下面接一条 40dp 的底栏，左右各放一个键（切换输入法 / 语音 / 剪贴板 / 收起键盘 / 不放），两边不能一样；两边都不放时只在手势导航下接。
+- 全面屏适配开着且底栏两角至少放了一个键时才在键盘下面接一条 40dp 的底栏，两边不能一样；可选项只剩剪贴板 / 收起键盘 / 不放（切换输入法与语音输入已从底栏删除，语音仍可长按空格或点工具栏话筒）。两个角都不放（默认）时不接底栏，只把系统导航栏仍盖住的那截让出来，不再为手势导航留空白条。键盘默认高度 `HEIGHT_DEFAULT = 108`（约 303dp，去掉底栏后总高与常见系统键盘约 304dp 相当），滑杆范围仍是 70–150%。
 - 底边让给导航栏的高度按键盘底边到屏幕底边的实际距离算（`BottomBarLayout`）：目标版本 35 起窗口铺到屏幕底边要自己让，更早的系统已经让过，再让就多一条空白。布局变化与每次弹键盘时重算，换手势 / 三键导航不用重建视图。
 - 日志：Rust 的 tracing 同时写 logcat 与 `files/logs/ime.<日期>.log`（按天、留 7 天，不经后台线程，没接住的异常记完再退）；Kotlin 经 `AppLog` → `Native.log` 写同一份。`QingjianApp` 一起来就装上，并补记 `getHistoricalProcessExitReasons` 里上回之后的退出原因（Android 11 起）。文件缺省 info，开了详细日志才记 debug（带打的字）；开关存在单独的 `diagnostics` prefs，放设置那份会触发键盘重建。「数据 → 日志 → 打包日志」见 `LogPack`：日志 + 设置清单（抹掉像密钥的项）+ 机型、省电、输入法、随包数据清单。
 - 密码、网址、邮箱与非文本输入框不过引擎。`inputType` 整个是 0 才算非文本；类别是 0 却带文本标志的（抖音直播间报 `0x20000`）照常组句。
@@ -200,7 +200,7 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 设计见 [design/voice-and-swipe.md](../design/voice-and-swipe.md)。「语音识别」页可选关闭、本地离线（`local`，无需密钥）或火山引擎豆包流式识别（`volcengine`，`crates/qingjian-voice`）。`VoiceConfig.route` 映射成 `VoiceRoute` 的 OFF / LOCAL / CLOUD，本地走 `OfflineRecognizer`，云端走 `EngineRecognizer`；显式选谁就走谁，本地失败不回退云端。没选或云端没配好时退回占位的 `UnavailableRecognizer`，三处入口都在工具栏的位置放一行可点的提示（`CandidateBarView.showNotice`，5 秒或出候选后收起），点了进设置页；快捷翻译没配云端同样。原来只弹 toast，一闪就过、也没有去设置的路，用户反馈像点了没反应。
 
-- 入口都进 `voice/VoiceInput`：`KeyboardView` 按住空格 400 ms 不动问 `onVoiceHold`（开着「长按空格说话」时），开不起来退回挪光标；横向滑开一格（14 dp）先到就是挪光标。工具栏话筒与全面屏底栏语音键是点按进。
+- 入口都进 `voice/VoiceInput`：`KeyboardView` 按住空格 400 ms 不动问 `onVoiceHold`（开着「长按空格说话」时），开不起来退回挪光标；横向滑开一格（14 dp）先到就是挪光标。工具栏话筒是点按进（全面屏底栏的语音键已删除）。
 - 识别方式是 `VoiceRecognizer`（是否可用、要不要录音权限、开始、说完、取消，回调就绪、中间结果、最终结果、出错、音量）。云端 `EngineRecognizer`：`AudioRecord`（`VOICE_RECOGNITION` 源）录 16 kHz 单声道，每 100 ms 一截经 `Native.voiceFeed` 交 Rust、每 100 ms `pollVoice` 取结果；`voiceAvailable` 为真（配好了）时才选它。收尾（说完、出错、取消）一律在 `stop()` 里停录音线程，出错时也得停，不然麦克风一直开着。以后可加系统 `SpeechRecognizer`、切到系统语音输入法。
 - 本地离线 `OfflineRecognizer`（sherpa-onnx Android SDK 1.13.2，AAR 静态链接 ONNX Runtime）：`Microphone` 用 `AudioRecord` 录 16 kHz 单声道 PCM，100 ms 一截交 `SpeechQueue`（最多积压 5 秒、取消会唤醒阻塞线程）；`SpeechModels` 在单独线程按当前包加载识别器并在空闲 20 秒后释放。`SpeechPack` 四档：`LIGHT` 内置 Streaming Zipformer Small CTC zh int8（APK `assets/voice`，无需下载，流式出字）；`XASR` / `XASR_PUNCT`（x-asr 160ms 流式中英，约 134 MB）；`SENSE`（SenseVoice 整句，约 163 MB，长录音按停顿分段、单次最多 20 秒）。后三档由 `SpeechTransfer` 在用户点下载时从 k2-fsa 的 GitHub Release 拉 `.tar.bz2`，或从系统文件选择器导入官方原包；`SpeechArchive` 先按 SHA-256 校验压缩包、通过才解压，完整目录一次改名落到 `noBackupFilesDir/speech/<sha256>`。模型下载/校验只在用户点按钮时发生，听写本身不联网。
 - 听写文本处理：`DictationOption` 五个开关（标点、数字、日期、去重重复语气词、保留末尾句号）存在 `voice` prefs，最终文本交 `Native.formatDictation`（Rust `voice::format`）。`DictationCorrection` 默认关，开启后交 `Native.correctDictation`（Rust `voice::correction`，1–3 档，只校易混词，不动数字/符号/拉丁字母）；设置页「离线校对」里可配强度、手工替换词（`Native.validDictationVocabulary` / `Native.confirmDictationPair`）并试用。识别/校对失败交回能拿到的原文或提示。本移植没有启用「参考个人词库」：`correctDictation` 的 `personal` 传空串。
