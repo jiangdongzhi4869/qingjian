@@ -139,6 +139,7 @@ object SearchIndex {
             R.string.about_auto_check to R.string.about_auto_check_note,
             R.string.about_channel to R.string.about_channel_note,
             R.string.about_check_update to null,
+            R.string.hide_desktop_icon_title to R.string.hide_desktop_icon_note,
             R.string.about_local_title to R.string.about_local_note,
             R.string.about_license_title to R.string.about_license_note,
         )

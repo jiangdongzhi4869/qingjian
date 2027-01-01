@@ -177,6 +177,10 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 - 清空：先勾输入习惯（`FrequencyLearner::files` 列出的词频与各侧车表）和 / 或生词本（`user-vocab.tsv` 与 `vocab-log.tsv`，全部语言，同 PC 生词本页的「清空」），再确认一次。
   输入统计、常用语、剪贴板、词库不动（PC 也没有清它们的入口）。
 - App 与输入法同进程，引擎内存里的学习数据下次落盘会把删掉的写回去，所以 `Engine.clearLearning` 先把进程里开着的引擎（`Engine` 伴生对象里登记）落盘卸下，删文件，再重新装配；
+
+### 隐藏桌面图标
+
+「关于」页的「隐藏桌面图标」开关（`DesktopIcon`）：桌面与抽屉的启动入口挂在 `AndroidManifest.xml` 的 `<activity-alias android:name=".LauncherAlias" android:targetActivity=".settings.home.MainActivity">` 上，`MainActivity` 本身不再带 `MAIN/LAUNCHER`。隐藏时对 alias 调 `PackageManager.setComponentEnabledSetting(..., COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP)`，恢复时设回 `ENABLED`；应用本体、输入法服务不受影响，仍可从键盘工具栏的「设置」或系统输入法设置里的青简入口打开 `MainActivity`，在「关于」里关闭开关恢复。新增的 `hide_desktop_icon_*` 文案在 `values/strings.xml`，首页搜索索引也收录了这一项。
   装配到一半被卸下的那次结果按 `generation` 作废。重装好之前按键原样上屏，`onEngineReady` 重交方案与选项。
 
 ## 外观

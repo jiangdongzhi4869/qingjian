@@ -13,6 +13,7 @@ The other two pages in this group: [Android: tools and AI](android-tools.md), [A
 
 Open the 青简 (Qingjian) app; the card at the top of the home screen gives two steps: enable Qingjian in the system settings, then switch to Qingjian as the current input method.
 The 试一试 (Try it) box on the home screen lets you try typing right away.
+To keep Qingjian out of the home screen and app list, open 青简 → 关于 (About) and turn on 隐藏桌面图标 (Hide desktop icon); the keyboard keeps working. You can reopen the app at any time from 设置 (Settings) in the keyboard toolbar or from Qingjian's entry in the system input method settings, then turn the switch off under 关于 (About) to restore the icon.
 
 ## Keyboard
 

@@ -8,7 +8,9 @@ import android.widget.LinearLayout
 import app.qingjian.inputmethod.R
 import app.qingjian.inputmethod.core.store.AppUpdate
 import app.qingjian.inputmethod.core.store.AppUpdate.Channel
+import app.qingjian.inputmethod.settings.DesktopIcon
 import app.qingjian.inputmethod.settings.Settings
+import app.qingjian.inputmethod.settings.widget.Notice
 import kotlin.concurrent.thread
 
 /** 关于：品牌标、名字、版本号，检查更新与渠道，以及「全部在本机」的说明与许可。 */
@@ -85,6 +87,23 @@ class AboutActivity : PageActivity() {
                 })
             },
             ui.group(getString(R.string.section_update), updateRows),
+            ui.group(
+                null,
+                ui.toggle(
+                    R.string.hide_desktop_icon_title,
+                    R.string.hide_desktop_icon_note,
+                    DesktopIcon.hidden(this),
+                ) { hidden ->
+                    DesktopIcon.setHidden(this, hidden)
+                    rebuild()
+                    Notice.show(
+                        this,
+                        ui,
+                        getString(if (hidden) R.string.hide_desktop_icon_hidden else R.string.hide_desktop_icon_shown),
+                        Notice.Kind.OK,
+                    )
+                },
+            ),
             ui.group(
                 null,
                 ui.row(R.string.about_local_title, R.string.about_local_note),

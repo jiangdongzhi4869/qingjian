@@ -40,12 +40,21 @@
         <activity
             android:name=".settings.home.MainActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 桌面图标只挂在 alias 上：设置里的「隐藏桌面图标」禁用 alias，应用本体与输入法服务照常运行。 -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:targetActivity=".settings.home.MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <activity android:name=".settings.page.InputSettingsActivity" android:exported="false" />
         <activity android:name=".settings.page.CandidatesActivity" android:exported="false" />

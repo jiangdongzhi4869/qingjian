@@ -404,6 +404,10 @@
     <string name="about_update_dev">本地开发版，不检查更新</string>
     <string name="about_update_dev_short">开发版</string>
     <string name="home_update_badge">有新版 %1$s</string>
+    <string name="hide_desktop_icon_title">隐藏桌面图标</string>
+    <string name="hide_desktop_icon_note">隐藏后桌面与应用列表不再显示青简；可从键盘工具栏的「设置」或系统输入法设置里的青简入口打开本应用，再关闭本开关恢复</string>
+    <string name="hide_desktop_icon_hidden">已隐藏桌面图标</string>
+    <string name="hide_desktop_icon_shown">已恢复桌面图标</string>
     <string name="about_local_title">全部在本机</string>
     <string name="about_local_note">打字、词库、学习数据和统计都只在这台手机上；检查更新只向官网读版本列表，不带任何标识；只有填了云端大模型或语音识别，才会把要翻译的文字或录音发给那家服务</string>
     <string name="about_license_title">开源许可</string>
