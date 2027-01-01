@@ -48,10 +48,11 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
 
     val active: Boolean get() = recognizer != null
 
-    /** 「语音识别」配好了就用 Rust 侧的识别方，否则是 [UnavailableRecognizer]。 */
-    private fun pick(): VoiceRecognizer = when {
-        engine.voiceAvailable -> EngineRecognizer(engine)
-        else -> UnavailableRecognizer
+    /** 只走用户在「语音识别」里明确选择的服务；本地离线失败时不回退到云端。 */
+    private fun pick(): VoiceRecognizer = when (VoiceConfig.route(context)) {
+        VoiceRoute.LOCAL -> OfflineRecognizer(context)
+        VoiceRoute.CLOUD -> if (engine.voiceAvailable) EngineRecognizer(engine) else UnavailableRecognizer
+        VoiceRoute.OFF -> UnavailableRecognizer
     }
 
     /** 开始说话；[holding] 是按着空格说。返回开没开起来：不能用、要先申请权限都是 false。 */

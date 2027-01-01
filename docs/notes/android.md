@@ -194,14 +194,17 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 ## 语音输入
 
-设计见 [design/voice-and-swipe.md](../design/voice-and-swipe.md)。现在的识别方是 Rust 侧的火山引擎豆包流式识别（`crates/qingjian-voice`）；「语音识别」页没配好时退回占位的 `UnavailableRecognizer`，三处入口都在工具栏的位置放一行可点的提示（`CandidateBarView.showNotice`，5 秒或出候选后收起），点了进设置页；快捷翻译没配云端同样。原来只弹 toast，一闪就过、也没有去设置的路，用户反馈像点了没反应。
+设计见 [design/voice-and-swipe.md](../design/voice-and-swipe.md)。「语音识别」页可选关闭、本地离线（`local`，无需密钥）或火山引擎豆包流式识别（`volcengine`，`crates/qingjian-voice`）。`VoiceConfig.route` 映射成 `VoiceRoute` 的 OFF / LOCAL / CLOUD，本地走 `OfflineRecognizer`，云端走 `EngineRecognizer`；显式选谁就走谁，本地失败不回退云端。没选或云端没配好时退回占位的 `UnavailableRecognizer`，三处入口都在工具栏的位置放一行可点的提示（`CandidateBarView.showNotice`，5 秒或出候选后收起），点了进设置页；快捷翻译没配云端同样。原来只弹 toast，一闪就过、也没有去设置的路，用户反馈像点了没反应。
 
 - 入口都进 `voice/VoiceInput`：`KeyboardView` 按住空格 400 ms 不动问 `onVoiceHold`（开着「长按空格说话」时），开不起来退回挪光标；横向滑开一格（14 dp）先到就是挪光标。工具栏话筒与全面屏底栏语音键是点按进。
-- 识别方式是 `VoiceRecognizer`（是否可用、要不要录音权限、开始、说完、取消，回调中间结果、最终结果、出错、音量）。现有 Rust 侧识别方 `EngineRecognizer`：`AudioRecord`（`VOICE_RECOGNITION` 源）录 16 kHz 单声道，每 100 ms 一截经 `Native.voiceFeed` 交 Rust、每 100 ms `pollVoice` 取结果；`voiceAvailable` 为真（配好了）时 `VoiceInput` 才选它。收尾（说完、出错、取消）一律在 `stop()` 里停录音线程，出错时也得停，不然麦克风一直开着。以后可加系统 `SpeechRecognizer`、切到系统语音输入法。
+- 识别方式是 `VoiceRecognizer`（是否可用、要不要录音权限、开始、说完、取消，回调就绪、中间结果、最终结果、出错、音量）。云端 `EngineRecognizer`：`AudioRecord`（`VOICE_RECOGNITION` 源）录 16 kHz 单声道，每 100 ms 一截经 `Native.voiceFeed` 交 Rust、每 100 ms `pollVoice` 取结果；`voiceAvailable` 为真（配好了）时才选它。收尾（说完、出错、取消）一律在 `stop()` 里停录音线程，出错时也得停，不然麦克风一直开着。以后可加系统 `SpeechRecognizer`、切到系统语音输入法。
+- 本地离线 `OfflineRecognizer`（sherpa-onnx Android SDK 1.13.2，AAR 静态链接 ONNX Runtime）：`Microphone` 用 `AudioRecord` 录 16 kHz 单声道 PCM，100 ms 一截交 `SpeechQueue`（最多积压 5 秒、取消会唤醒阻塞线程）；`SpeechModels` 在单独线程按当前包加载识别器并在空闲 20 秒后释放。`SpeechPack` 四档：`LIGHT` 内置 Streaming Zipformer Small CTC zh int8（APK `assets/voice`，无需下载，流式出字）；`XASR` / `XASR_PUNCT`（x-asr 160ms 流式中英，约 134 MB）；`SENSE`（SenseVoice 整句，约 163 MB，长录音按停顿分段、单次最多 20 秒）。后三档由 `SpeechTransfer` 在用户点下载时从 k2-fsa 的 GitHub Release 拉 `.tar.bz2`，或从系统文件选择器导入官方原包；`SpeechArchive` 先按 SHA-256 校验压缩包、通过才解压，完整目录一次改名落到 `noBackupFilesDir/speech/<sha256>`。模型下载/校验只在用户点按钮时发生，听写本身不联网。
+- 听写文本处理：`DictationOption` 五个开关（标点、数字、日期、去重重复语气词、保留末尾句号）存在 `voice` prefs，最终文本交 `Native.formatDictation`（Rust `voice::format`）。`DictationCorrection` 默认关，开启后交 `Native.correctDictation`（Rust `voice::correction`，1–3 档，只校易混词，不动数字/符号/拉丁字母）；设置页「离线校对」里可配强度、手工替换词（`Native.validDictationVocabulary` / `Native.confirmDictationPair`）并试用。识别/校对失败交回能拿到的原文或提示。本移植没有启用「参考个人词库」：`correctDictation` 的 `personal` 传空串。
+- 构建：`apps/android/app/build.gradle.kts` 的 `verifiedDownload` 在构建期按固定 SHA-256 下载 `sherpa-onnx-static-link-onnxruntime-1.13.2.aar`、内置 Zipformer 模型和 sherpa-onnx / ONNX Runtime / Commons Compress 的许可文件；`stageVoice` 把模型解放到 `build/speech/assets/voice` 并入 assets，`stageData` 与 `preBuild` 照旧。运行时依赖 `org.apache.commons:commons-compress:1.28.0`（解 `.tar.bz2`）。离线语音代码与文案在 `voice/`、`res/values*/voice.xml`、`res/values*/proofread.xml`。
 - 中间结果用 `setComposingText` 放进输入框（走 `Composer.Host.connection`，快捷翻译、常用语编辑条开着时进编辑条）；最终结果经 `Session::commit_voice` → `Engine::commit_voice` 上屏，替换编辑中的那段。开始前组句先落下（同回车）。
 - `VoicePanel`（`PanelKind.VOICE`）由 `InputPanel.openVoice` 盖上，不经 `openPanel`；返回键、换输入框、收起键盘、键盘重建都取消这一段。两块弧是面板下方一个大圆（半径 = 面板宽）顶上离正上方 4°–28° 的两段，按着空格时 `KeyboardView` 把手指的屏幕坐标交 `VoicePanel.track` 判落在哪块（判定比画出来的宽一些），松手时按它撤回、上屏并执行动作或只上屏。右块写 `enterLabel`（快捷翻译条开着时用它的），执行动作走 `sendDefaultEditorAction`；多行框写「完成」。
 - 录音权限：`MicrophonePermissionActivity` 透明窗口代为 `requestPermissions`（自己的任务、不进最近任务，免得把 App 带到前台），结果回调给入口，给了直接开始。拒绝了入口提示没有权限。
-- 配置：「我的 → 语音识别」（`VoiceSettingsActivity`）与键盘设置里的云端大模型分开，存在 `voice` 那份 prefs（`VoiceConfig`：服务、资源 ID、密钥密文）；密钥同样经 `SecretStore.seal` 用 Keystore 那把钥匙加密。服务监听这份 prefs，`Engine.setVoice` 交 `{provider, api_key, resource_id}` 的 JSON 给 `Session::set_voice`（同一份不重交），「测试连接」走 `Native.voiceTest`（识别半秒静音，阻塞，后台线程调）。
+- 配置：「我的 → 语音识别」（`VoiceSettingsActivity`）与键盘设置里的云端大模型分开，存在 `voice` 那份 prefs（`VoiceConfig`：provider `none` / `local` / `volcengine`、资源 ID、密钥密文、本地包与文本处理选项）；云端密钥经 `SecretStore.seal` 用 Keystore 那把钥匙加密，本地服务不读密钥。云端配置变化时 `Engine.setVoice` 交 `{provider, api_key, resource_id}` 的 JSON 给 `Session::set_voice`（同一份不重交），「测试连接」走 `Native.voiceTest`（识别半秒静音，阻塞，后台线程调）。本地页显示内置/已下载语音包状态与进度，可下载、导入、切换、删除（`SpeechTransfer` / `SpeechPack`）；`SpeechTransfer.cleanInterrupted` 在打开设置页时清掉上次被中断留下的解压临时目录。
 
 ## 滑行输入
 
@@ -214,4 +217,4 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 ## 还没做
 
-本机离线语音识别、神经重排、用户主题（PC 主题目录里自己写的主题）。
+神经重排、用户主题（PC 主题目录里自己写的主题）。

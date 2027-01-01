@@ -297,6 +297,8 @@ class Engine(
     /** 识别出的一段文字上屏：Core 转繁体、记输入历史与统计。 */
     fun commitVoice(text: String): Frame = Frame.parse(Native.commitVoice(handle, text))
 
+    fun voiceOutput(text: String): String? = Native.voiceOutput(handle, text)
+
     /**
      * 按「语音识别」设置换识别方，null 或没配好是不用。同一份配置不重交，只记摘要，不留密钥明文。
      */

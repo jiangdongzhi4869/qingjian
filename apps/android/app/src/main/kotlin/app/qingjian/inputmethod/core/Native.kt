@@ -316,6 +316,23 @@ internal object Native {
     /** 「语音识别」页的测试连接，阻塞到有结果，只能在后台线程调；回 `{ok, message}`。 */
     external fun voiceTest(settings: String): String?
 
+    /** 离线听写的纯文本整理，不依赖引擎句柄，可在识别线程调用。 */
+    external fun formatDictation(
+        text: String, punctuation: Boolean, numbers: Boolean, dates: Boolean, deduplicate: Boolean, period: Boolean,
+    ): String?
+
+    /** 离线听写的二次校对；`personal` 为空时不使用个人词。 */
+    external fun correctDictation(text: String, level: Int, vocabulary: String, personal: String, directory: String): String?
+
+    external fun validDictationVocabulary(text: String): Boolean
+
+    external fun eligibleDictationWord(text: String): Boolean
+
+    external fun confirmDictationPair(words: String, heard: String, intended: String): String?
+
+    /** 仅转换听写的输出字形，供恢复原文使用。 */
+    external fun voiceOutput(handle: Long, text: String): String?
+
     /** Rust 侧的识别方（云端、离线模型）能不能用。 */
     external fun voiceAvailable(handle: Long): Boolean
 

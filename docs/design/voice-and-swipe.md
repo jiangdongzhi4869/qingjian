@@ -1,6 +1,6 @@
 # 语音与滑行输入
 
-手机特有的两种输入方式（2026-10-20）。框架先搭好：入口、界面、设置项和跨平台接口都已定下，识别与解码的实现往里填，只换实现，不动入口与界面。语音已接上火山引擎的云端识别，滑行按词表给轨迹打分解码。
+手机特有的两种输入方式（2026-10-20）。框架先搭好：入口、界面、设置项和跨平台接口都已定下，识别与解码的实现往里填，只换实现，不动入口与界面。语音已接上 Android 离线听写和火山引擎的云端识别，滑行按词表给轨迹打分解码。
 Android 上怎么接的见 [notes/android.md](../notes/android.md)「语音输入」。
 
 ## 分工
@@ -9,7 +9,7 @@ Android 上怎么接的见 [notes/android.md](../notes/android.md)「语音输�
 
 | | Rust（各平台共用） | 平台壳 |
 |---|---|---|
-| 语音 | 识别结果上屏 `Engine::commit_voice`；云端与本地离线识别实现 `qingjian_core::Transcriber`（云端在 `qingjian-voice`） | 录音、系统自带的识别器、麦克风权限、语音面板、识别服务的设置页与密钥保管 |
+| 语音 | 识别结果上屏 `Engine::commit_voice`；听写文本规整与纠错（`voice::format` / `voice::correction`）；云端识别实现 `qingjian_core::Transcriber`（在 `qingjian-voice`） | 录音、离线识别（sherpa-onnx Android SDK）、系统自带的识别器、麦克风权限、语音面板、识别服务的设置页与密钥保管 |
 | 滑行 | 解码 `qingjian_core::SwipeDecoder`（轨迹 + 键位几何 → 字母串），解出的字母经 Session 像点按一样进组句 | 判定点按还是滑行、记轨迹、画轨迹、交键位几何 |
 
 ## 语音
@@ -42,7 +42,10 @@ Android 上怎么接的见 [notes/android.md](../notes/android.md)「语音输�
 - 配置（服务、密钥、计费方式）是平台设置里单独一页，与云联想、翻译用的大模型配置分开：两者是不同的服务、不同的密钥，用户可能只开一样。
 - 出错（密钥无效、没网、服务繁忙、超时）交回一句给用户看的话，入口照常收起面板。
 
-本机离线识别以后作为另一个识别服务加进同一个设置项，用户自己选：离线不联网、不花钱，云端更准。
+### 本地离线听写（Android）
+
+Android 壳通过 sherpa-onnx 的 Android SDK（静态链接 ONNX Runtime）在手机上直接识别，作为 `VoiceRecognizer` 的另一种实现 `OfflineRecognizer`。在「语音识别」里显式选择本地或云端；选了本地就只走离线，失败时不回退云端。内置轻量流式 Zipformer Small CTC 普通话模型，另可下载或导入 X-ASR 流式（含智能标点版）与 SenseVoice 整句模型。
+识别结果先经 `Native.formatDictation`（Rust `voice::format`）做标点、数字、日期等规整，再可选经 `Native.correctDictation`（`voice::correction`）做易混词纠错；模型与文本处理选项也在这页。录音只在内存里交给识别器，不保存。
 
 ### 交互
 

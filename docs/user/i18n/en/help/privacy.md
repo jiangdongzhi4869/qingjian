@@ -13,7 +13,7 @@ Only in these cases:
 - **Checking for updates**: once a day, see below.
 - **Opening Settings**: the lists of dictionaries, models and themes you can download are read from Gitee and GitHub, and pictures load as you browse themes; files are only downloaded after you click 下载 (Download) or 更新 (Update). These requests carry no account, device identifier or anything you've typed.
 - **AI services**: off by default; when on, data goes straight from your device to the provider you entered, never through Qingjian. For what's sent, see [AI services](../cloud/index.md#What-gets-sent).
-- **Voice input on Android**: while you speak, the audio is sent to the speech recognition service you entered; see [Android](../platforms/android.md#Voice-input).
+- **Voice input on Android**: with on-device offline recognition the audio is processed only on the phone, never sent over the network or saved; with cloud recognition the audio is sent to the speech recognition service you entered; see [Android](../platforms/android.md#Voice-input).
 - **Voice input on iPhone**: dictating in the keyboard uses Apple's speech recognition, so the audio may be processed by Apple. When dictating inside the Qingjian app you can choose Volcengine instead, and the audio goes to that service.
 
 ### Checking for updates
