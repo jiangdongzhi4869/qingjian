@@ -13,6 +13,9 @@
     <!-- 语音输入录音（见 voice/EngineRecognizer.kt）；用到时由 voice/MicrophonePermissionActivity.kt 弹框申请 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- 语音输入时临时静音媒体音量、说完恢复（见 voice/VoiceAudioMute.kt）；普通权限，不弹框 -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
     <!-- 通讯录里的名字进候选（缺省关，见 contacts/ContactsSync.kt）；在「设置 → 词库」打开时才申请，只在本机用 -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 

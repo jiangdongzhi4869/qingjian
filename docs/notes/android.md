@@ -209,6 +209,7 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 - `VoicePanel`（`PanelKind.VOICE`）由 `InputPanel.openVoice` 盖上，不经 `openPanel`；返回键、换输入框、收起键盘、键盘重建都取消这一段。两块弧是面板下方一个大圆（半径 = 面板宽）顶上离正上方 4°–28° 的两段，按着空格时 `KeyboardView` 把手指的屏幕坐标交 `VoicePanel.track` 判落在哪块（判定比画出来的宽一些），松手时按它撤回、上屏并执行动作或只上屏。右块写 `enterLabel`（快捷翻译条开着时用它的），执行动作走 `sendDefaultEditorAction`；多行框写「完成」。
 - 录音权限：`MicrophonePermissionActivity` 透明窗口代为 `requestPermissions`（自己的任务、不进最近任务，免得把 App 带到前台），结果回调给入口，给了直接开始。拒绝了入口提示没有权限。
 - 配置：「我的 → 语音识别」（`VoiceSettingsActivity`）与键盘设置里的云端大模型分开，存在 `voice` 那份 prefs（`VoiceConfig`：provider `none` / `local` / `volcengine`、资源 ID、密钥密文、本地包与文本处理选项）；云端密钥经 `SecretStore.seal` 用 Keystore 那把钥匙加密，本地服务不读密钥。云端配置变化时 `Engine.setVoice` 交 `{provider, api_key, resource_id}` 的 JSON 给 `Session::set_voice`（同一份不重交），「测试连接」走 `Native.voiceTest`（识别半秒静音，阻塞，后台线程调）。本地页显示内置/已下载语音包状态与进度，可下载、导入、切换、删除（`SpeechTransfer` / `SpeechPack`）；`SpeechTransfer.cleanInterrupted` 在打开设置页时清掉上次被中断留下的解压临时目录。
+- 语音输入时静音媒体：`VoiceAudioMute`（`voice/VoiceAudioMute.kt`，需要普通权限 `MODIFY_AUDIO_SETTINGS`）在 `VoiceInput.start` 开录前用 `AudioManager.setStreamVolume(STREAM_MUSIC, 0, 0)` 把媒体音量降到 0，记住原音量。与手机上的超级小爱输入法（`com.xiaomi.type` 的 `MediaStreamVolumeGuard`）同一路子：先查 `isVolumeFixed()`，固定音量就跳过静音继续识别；设完再读一次确认变成 0 才记住原音量；结束时若当前已不是 0（用户自己调过）就跳过恢复，恢复失败则保留原音量等下次会话结束再试。恢复点在 `VoiceInput.end()`（说完/撤回/出错都走）或服务 `onDestroy` 的 `voice.release()`，另有 2 分钟超时兜底。只静音 `STREAM_MUSIC`，铃声/闹钟/通知音不动；**不请求音频焦点**（焦点会让播放器暂停，需要手动点播放），播放进度继续，恢复音量后自然出声；原本媒体音量就是 0 时不动，也不在结束时误开声音。
 
 ## 滑行输入
 

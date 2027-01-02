@@ -238,6 +238,7 @@ class QingjianInputMethodService :
         ClipboardSync.removeListener(syncListener)
         Settings.preferences(this).unregisterOnSharedPreferenceChangeListener(settingsListener)
         cloud.stop()
+        voice.release()
         engine.close()
         super.onDestroy()
     }

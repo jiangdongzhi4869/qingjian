@@ -45,6 +45,7 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
     private var recognizer: VoiceRecognizer? = null
     private var panel: VoiceSurface? = null
     private var after = After.NOTHING
+    private val audioMute = VoiceAudioMute(context)
 
     val active: Boolean get() = recognizer != null
 
@@ -76,6 +77,7 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
         this.panel = panel
         after = After.NOTHING
         recognizer = picked
+        audioMute.mute()
         picked.start(this)
         return true
     }
@@ -117,6 +119,9 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
     /** 外面要停（返回键、换输入框、键盘重建）：同撤回。 */
     fun cancel() = onCancel()
 
+    /** 服务销毁时兜底：把临时静音的媒体音量还原。 */
+    fun release() = audioMute.restore()
+
     override fun onPartial(text: String) {
         if (active) host.composeVoice(text)
     }
@@ -144,6 +149,7 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
     }
 
     private fun end() {
+        audioMute.restore()
         recognizer = null
         panel = null
         after = After.NOTHING

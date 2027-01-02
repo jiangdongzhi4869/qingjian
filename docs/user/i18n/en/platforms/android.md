@@ -72,6 +72,7 @@ On-device recognition includes a streaming Mandarin model, so it works offline r
 These settings are separate from the 云端大模型 (Cloud LLM) used for translation, and don't affect each other; cloud keys are stored encrypted on the phone. Without a recognition service, tapping a voice entry point shows a line in place of the toolbar; tap it to open the 语音识别 (Speech recognition) page.
 
 - Two entry points: hold the space bar for a moment (设置 → 键盘 → 手势 → 长按空格说话 (Settings → Keyboard → Gestures → Hold space to talk), on by default) and the microphone in the toolbar. The first time, the system asks whether to allow Qingjian to use the microphone.
+- While you dictate, the phone's media volume is temporarily muted: music and videos keep playing silently, and the previous media volume is restored when you finish, cancel or an error occurs, so you do not have to press play again. Ringtones, alarms and notification sounds are not affected.
 - As you speak, the recognized text appears in the input field (underlined, not final yet) and is finalized when you finish.
 - Holding the space bar: release to finish; slide onto 撤回输入 (Withdraw) on the left and release to discard that part; slide onto the area on the right and release to finalize and immediately perform the field's action (Send in a chat box). Sliding left and right while holding the space bar still moves the cursor.
 - Tapping in: tap the microphone or keyboard icon below when you've finished to return to the keyboard; tap ⌄ to finish and close the keyboard; the two arcs can be tapped too.
